@@ -1,0 +1,5 @@
+out/
+*.class
+run-output.txt
+park-data.txt
+damaged-park.txt
