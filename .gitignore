@@ -7,3 +7,7 @@ renderdoc/
 md2docx.py
 A2-代码说明.md
 A2-代码讲解（给老师）.md
+check_fonts.py
+fix_fonts.py
+replace_fonts.py
+*.original.docx
