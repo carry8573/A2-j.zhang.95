@@ -17,6 +17,19 @@ import java.util.concurrent.TimeUnit;
  * ever exercised: it creates the objects, drives them through their behaviour
  * and prints what happened. Every section below is labelled so the console
  * output can be followed part by part.</p>
+ *
+ * <p><b>Student:</b> Jiarui Zhang (25259638), MySCU username j.zhang.95<br>
+ * <b>Unit:</b> PROG2004 Object Oriented Programming, Assessment 2<br>
+ * <b>Project:</b> A2-j.zhang.95<br>
+ * <b>Repository:</b> https://github.com/carry8573/A2-j.zhang.95<br>
+ * <b>Video:</b> add the link to the five minute video here before submitting.</p>
+ *
+ * <p><b>Generative AI declaration:</b> I acknowledge that I have used Generative
+ * AI tools to complete this assessment in accordance with the conditions
+ * outlined in the Assessment Brief. I used DeepSeek, an AI assistant, to
+ * explain the Java concepts, to check the behaviour of the classes and to help
+ * me express the documentation clearly. All of the code in this project was
+ * reviewed, compiled and run by me and is my own work.</p>
  */
 public class AssignmentTwo {
 
