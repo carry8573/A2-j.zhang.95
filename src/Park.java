@@ -1,5 +1,6 @@
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -40,17 +41,21 @@ public class Park {
     /**
      * Registers an attraction with the park.
      *
+     * <p>A duplicate id is a normal thing to get wrong while using the system,
+     * so it is reported with a checked {@link ParkException} that the caller has
+     * to deal with, rather than a message the caller can silently ignore.</p>
+     *
      * @param attraction the attraction to add
+     * @throws ParkException when an attraction with the same id is already here
      */
-    public void register(Attraction attraction) {
+    public void register(Attraction attraction) throws ParkException {
         if (attraction == null) {
-            System.out.println("No attraction was registered.");
-            return;
+            throw new IllegalArgumentException("An attraction is required.");
         }
         if (attractions.containsKey(attraction.getId())) {
-            System.out.println("Attraction id " + attraction.getId()
-                    + " is already registered, so it was not added again.");
-            return;
+            throw new ParkException("Attraction id " + attraction.getId()
+                    + " is already registered, so " + attraction.getName()
+                    + " was not added.");
         }
         attractions.put(attraction.getId(), attraction);
         System.out.println("Registered " + attraction.getName()
@@ -114,8 +119,8 @@ public class Park {
         }
         for (Attraction attraction : attractions.values()) {
             System.out.println("   " + attraction.getName() + ": "
-                    + attraction.getHistoryCount() + " seats, "
-                    + attraction.getCyclesRun() + " cycles");
+                    + Report.plural(attraction.getHistoryCount(), "seat") + ", "
+                    + Report.plural(attraction.getCyclesRun(), "cycle"));
         }
     }
 
@@ -144,6 +149,61 @@ public class Park {
         System.out.println("   attractions: " + attractions.size());
         System.out.println("   distinct visitors admitted: " + distinct);
         System.out.println("   total seats served: " + getTotalServed());
+    }
+
+    /**
+     * Prints a table of how every attraction is doing: how many cycles it has
+     * run, how many seats it has served and what that averages per cycle.
+     *
+     * <p>The attractions are put in a list and sorted with a
+     * {@link java.util.Comparator} that compares the number of seats served, so
+     * the busiest attraction is listed first. This is a different ordering from
+     * the one used for visitors, which is why it is a Comparator rather than
+     * Comparable: the class cannot know in advance how it will be sorted.</p>
+     */
+    public void reportStatistics() {
+        Report.heading("Park statistics");
+        List<Attraction> ordered = listAttractions();
+        Collections.sort(ordered, new BusiestFirstComparator());
+        Report.columns("Attraction", "Cycles", "Seats served");
+        for (Attraction attraction : ordered) {
+            Report.columns(attraction.getName(),
+                    String.valueOf(attraction.getCyclesRun()),
+                    String.valueOf(attraction.getHistoryCount()));
+        }
+        Report.rule(48);
+        Report.row("attractions", String.valueOf(attractions.size()));
+        Report.row("seats served in total", String.valueOf(countServedSeats()));
+        Report.row("distinct visitors admitted", String.valueOf(countDistinctVisitors()));
+        Attraction busiest = findBusiest();
+        Report.row("busiest attraction", (busiest == null) ? "none" : busiest.getName());
+    }
+
+    /**
+     * Adds up the history of every attraction, which gives the same total as the
+     * synchronized counter but is rebuilt from the data instead of being kept.
+     *
+     * @return the number of seats served across the park
+     */
+    public int countServedSeats() {
+        int seats = 0;
+        for (Attraction attraction : attractions.values()) {
+            seats = seats + attraction.getHistoryCount();
+        }
+        return seats;
+    }
+
+    /**
+     * @return the attraction that has served the most visitors, or null when the
+     *         park has no attractions
+     */
+    public Attraction findBusiest() {
+        List<Attraction> ordered = listAttractions();
+        if (ordered.isEmpty()) {
+            return null;
+        }
+        Collections.sort(ordered, new BusiestFirstComparator());
+        return ordered.get(0);
     }
 
     /**

@@ -174,6 +174,41 @@ public abstract class Attraction {
         }
     }
 
+    /**
+     * Shows who is next without removing anybody from the line. Management uses
+     * this to see the queue without disturbing it.
+     *
+     * @return the visitor at the front of the line, or null when it is empty
+     */
+    public Visitor peekNext() {
+        return waitingLine.peek();
+    }
+
+    /**
+     * Empties the waiting line, for example when an attraction closes early.
+     *
+     * @return how many visitors were removed
+     */
+    public int clearWaitingLine() {
+        int removed = waitingLine.size();
+        waitingLine.clear();
+        System.out.println("Cleared " + removed + " visitor(s) from the line for " + name + ".");
+        return removed;
+    }
+
+    /**
+     * The average number of visitors served per cycle, which is one of the
+     * figures the park report shows.
+     *
+     * @return the average, or zero when no cycle has run yet
+     */
+    public double getAveragePerCycle() {
+        if (cyclesRun == 0) {
+            return 0.0;
+        }
+        return (double) history.size() / (double) cyclesRun;
+    }
+
     /* ------------------------------------------------------------------ */
     /* Part 4 - the visit history                                         */
     /* ------------------------------------------------------------------ */
@@ -264,7 +299,8 @@ public abstract class Attraction {
         }
     }
 
-    /** Removes the current operator, if there is one. */    public void removeOperator() {
+    /** Removes the current operator, if there is one. */
+    public void removeOperator() {
         if (operator == null) {
             System.out.println(name + " has no operator to remove.");
             return;

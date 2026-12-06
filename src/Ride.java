@@ -9,9 +9,10 @@ import java.util.List;
  */
 public class Ride extends Attraction implements Inspectable {
 
-    private boolean underInspection;
+    /** Every inspection this ride has had, oldest first. */
+    private final InspectionLog inspections;
 
-    private String lastInspectionOutcome;
+    private boolean underInspection;
 
     /**
      * Creates a ride.
@@ -22,8 +23,8 @@ public class Ride extends Attraction implements Inspectable {
      */
     public Ride(String id, String name, int batchSize) {
         super(id, name, batchSize);
+        this.inspections = new InspectionLog();
         this.underInspection = false;
-        this.lastInspectionOutcome = "not inspected yet";
     }
 
     /**
@@ -63,6 +64,7 @@ public class Ride extends Attraction implements Inspectable {
             return;
         }
         underInspection = true;
+        inspections.start(inspectorName, reason);
         System.out.println("Ride " + getName() + " closed for inspection by "
                 + inspectorName + " (" + reason + ").");
     }
@@ -74,7 +76,7 @@ public class Ride extends Attraction implements Inspectable {
             return;
         }
         underInspection = false;
-        lastInspectionOutcome = outcome;
+        inspections.completeLast(outcome);
         System.out.println("Ride " + getName() + " reopened after inspection, result: "
                 + outcome + ".");
     }
@@ -84,8 +86,19 @@ public class Ride extends Attraction implements Inspectable {
         return underInspection;
     }
 
+    /** @return the result of the most recent inspection. */
     public String getLastInspectionOutcome() {
-        return lastInspectionOutcome;
+        return inspections.getLastOutcome();
+    }
+
+    /** @return how many inspections have been started on this ride. */
+    public int getInspectionCount() {
+        return inspections.count();
+    }
+
+    /** Prints every inspection this ride has had. */
+    public void displayInspectionLog() {
+        inspections.display("Ride " + getName());
     }
 
     @Override

@@ -112,6 +112,11 @@ public class AssignmentTwo {
         coaster.runCycle();
         coaster.completeInspection("passed");
 
+        // Both kinds of equipment keep a log of every inspection, even though
+        // they share no superclass: the log is owned, not inherited.
+        coaster.displayInspectionLog();
+        toilet.displayInspectionLog();
+
         /* ============================================================== */
         /* PART 3 - THE WAITING LINE                                      */
         /* ============================================================== */
@@ -129,6 +134,16 @@ public class AssignmentTwo {
         coaster.takeNextFromLine();
         coaster.takeNextFromLine();
         coaster.takeNextFromLine();
+
+        // Management can look at the queue and empty it without serving anybody.
+        coaster.addToWaitingLine(amy);
+        coaster.addToWaitingLine(ben);
+        Visitor peeked = coaster.peekNext();
+        System.out.println("Who is next without leaving the line: "
+                + (peeked == null ? "nobody" : peeked.getName()));
+        System.out.println("Still waiting: " + coaster.getWaitingCount());
+        coaster.clearWaitingLine();
+        System.out.println("After clearing: " + coaster.getWaitingCount() + " waiting");
 
         /* ============================================================== */
         /* PART 4 - THE VISIT HISTORY                                     */
@@ -192,9 +207,15 @@ public class AssignmentTwo {
         skyDrop.assignOperator(rideOperator);
         dolphinShow.assignOperator(showOperator);
 
-        park.register(skyDrop);
-        park.register(dolphinShow);
-        park.register(new Ride("501", "Duplicate Sky Drop", 2));
+        try {
+            park.register(skyDrop);
+            park.register(dolphinShow);
+            // The same id twice is a mistake the caller has to handle, so the
+            // park reports it with a checked exception.
+            park.register(new Ride("501", "Duplicate Sky Drop", 2));
+        } catch (ParkException error) {
+            System.out.println("The park refused a registration: " + error.getMessage());
+        }
 
         Attraction found = park.findById("502");
         if (found != null) {
@@ -212,6 +233,7 @@ public class AssignmentTwo {
 
         park.reportVisitorCounts();
         System.out.println("Distinct visitors across the park: " + park.countDistinctVisitors());
+        park.reportStatistics();
 
         /* ============================================================== */
         /* PART 7 - BACKING UP AND RESTORING THE PARK                     */
@@ -231,6 +253,8 @@ public class AssignmentTwo {
 
         if (saved) {
             Park restored = storage.loadPark(dataFile);
+            RestoreReport report = storage.getLastReport();
+            report.display();
             restored.reportVisitorCounts();
             System.out.println("Restored distinct visitors: " + restored.countDistinctVisitors());
 
@@ -250,6 +274,7 @@ public class AssignmentTwo {
         System.out.println("Loading a file with a damaged line:");
         writeDamagedFile();
         Park damaged = storage.loadPark("damaged-park.txt");
+        storage.getLastReport().display();
         System.out.println("Attractions recovered from the damaged file: "
                 + damaged.getAttractionCount());
 
@@ -264,8 +289,18 @@ public class AssignmentTwo {
         final Show bigShow = new Show("602", "Night Gala", 2);
         fastRide.assignOperator(rideOperator);
         bigShow.assignOperator(showOperator);
-        livePark.register(fastRide);
-        livePark.register(bigShow);
+        try {
+            livePark.register(fastRide);
+            livePark.register(bigShow);
+        } catch (ParkException error) {
+            System.out.println("The park refused a registration: " + error.getMessage());
+        }
+
+        // Two ticket sellers work the same window while the attractions run.
+        // The window only sells a ticket if one is left, and the check and the
+        // update happen inside one synchronized method.
+        final TicketOffice gate = new TicketOffice("Main gate", 20);
+        final int attemptsPerSeller = 15;
 
         // Enough visitors for several cycles at each attraction.
         for (int i = 1; i <= 6; i++) {
@@ -273,9 +308,10 @@ public class AssignmentTwo {
             bigShow.addToWaitingLine(new Visitor("80" + i, "Guest" + i, 30 + i));
         }
 
-        // The two attractions hand their work to a small pool of worker threads
-        // instead of the main thread running them one after the other.
-        ExecutorService pool = Executors.newFixedThreadPool(2);
+        // The attractions and the two ticket sellers hand their work to a small
+        // pool of worker threads instead of the main thread running everything
+        // one after the other.
+        ExecutorService pool = Executors.newFixedThreadPool(4);
         pool.submit(new Runnable() {
             @Override
             public void run() {
@@ -286,6 +322,18 @@ public class AssignmentTwo {
             @Override
             public void run() {
                 runCycles(bigShow, 3, livePark);
+            }
+        });
+        pool.submit(new Runnable() {
+            @Override
+            public void run() {
+                sellTickets(gate, attemptsPerSeller);
+            }
+        });
+        pool.submit(new Runnable() {
+            @Override
+            public void run() {
+                sellTickets(gate, attemptsPerSeller);
             }
         });
         pool.shutdown();
@@ -302,11 +350,46 @@ public class AssignmentTwo {
 
         livePark.reportVisitorCounts();
         System.out.println("Park-wide total of visitors served: " + livePark.getTotalServed());
+        System.out.println("Tickets: " + gate + ", " + gate.getRemaining() + " left");
+        int sold = gate.getSold();
+        int capacity = gate.getCapacity();
+        System.out.println("Two sellers asked for " + (attemptsPerSeller * 2)
+                + " tickets and the window sold " + sold + " of " + capacity + ".");
+        System.out.println("No ticket was oversold: " + (sold <= capacity));
+
+        /* ============================================================== */
+        /* SELF CHECK - the rules, checked without looking at the output   */
+        /* ============================================================== */
+        System.out.println();
+        System.out.println("--- SELF CHECK: are the rules really holding? ---------------");
+
+        SelfCheck.runAll();
 
         System.out.println();
         System.out.println("==================================================");
         System.out.println(" End of demonstration");
         System.out.println("==================================================");
+    }
+
+    /**
+     * Sells tickets until there is nothing left or the attempt count runs out.
+     * Each seller runs on its own worker thread and calls the same window.
+     *
+     * @param office   the ticket window
+     * @param attempts how many times this seller may ask for a ticket
+     */
+    private static void sellTickets(TicketOffice office, int attempts) {
+        for (int i = 0; i < attempts; i++) {
+            if (!office.sellTicket()) {
+                return;
+            }
+            try {
+                Thread.sleep(20);
+            } catch (InterruptedException error) {
+                System.out.println("Selling tickets was interrupted.");
+                return;
+            }
+        }
     }
 
     /**

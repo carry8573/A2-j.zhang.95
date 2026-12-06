@@ -13,17 +13,29 @@ import java.util.Map;
  * Saves a park to a text file and reads it back again.
  *
  * <p>One record is written per line and the values are separated by a vertical
- * bar, so a line can be split with {@code String.split} when it is read back.
- * The first value of every line says what kind of record it is.</p>
+ * bar. The first value of every line says what kind of record it is, and the
+ * first record of the file is a version marker, so a later version of the
+ * program can tell which layout it is looking at.</p>
  *
- * <p>Storage is not perfectly reliable, so reading never crashes the program:
- * a missing file, a file that cannot be opened and a malformed line are each
- * reported and skipped, and the rest of the park is still restored.</p>
+ * <p>Saving is done in two steps: the park is written to a temporary file and
+ * only renamed to the real name once everything has been written. If the write
+ * fails half way through, the previous backup is still intact instead of being
+ * a half-written file.</p>
+ *
+ * <p>Reading never crashes the program. A missing file, a file that cannot be
+ * opened and a malformed line are each recorded in a {@link RestoreReport} and
+ * skipped, and the rest of the park is still restored.</p>
  */
 public class ParkStorage {
 
     /** The file the park is saved to. */
     private static final String DEFAULT_FILE = "park-data.txt";
+
+    /** The version written into the first record of every file. */
+    public static final int FILE_VERSION = 2;
+
+    /** The result of the most recent load. */
+    private RestoreReport lastReport;
 
     /** @return the default file name used by the demonstrations. */
     public static String getDefaultFile() {
@@ -31,8 +43,17 @@ public class ParkStorage {
     }
 
     /**
-     * Writes the whole park to a file: the staff, the attractions, who operates
-     * each one, and the visitors waiting for and served by each one.
+     * @return the report produced by the most recent call to
+     *         {@link #loadPark(String)}, or null when nothing has been loaded
+     */
+    public RestoreReport getLastReport() {
+        return lastReport;
+    }
+
+    /**
+     * Writes the whole park to a file: the version, the staff, the attractions,
+     * who operates each one, and the visitors waiting for and served by each
+     * one.
      *
      * @param park the park to save
      * @param file the file to write
@@ -43,10 +64,12 @@ public class ParkStorage {
             System.out.println("Backup failed: there is no park to save.");
             return false;
         }
+        File temporary = new File(file + ".tmp");
         // try-with-resources closes the writer even if writing fails.
-        try (PrintWriter writer = new PrintWriter(new FileWriter(file))) {
+        try (PrintWriter writer = new PrintWriter(new FileWriter(temporary))) {
             writer.println("# Theme park data file");
             writer.println("# one record per line, values separated by |");
+            writer.println("VERSION|" + FILE_VERSION);
 
             List<Staff> savedStaff = new ArrayList<Staff>();
             for (Attraction attraction : park.listAttractions()) {
@@ -79,13 +102,25 @@ public class ParkStorage {
                     writer.println("HISTORY|" + attraction.getId() + "|" + visitor.toFileLine());
                 }
             }
-
-            System.out.println("Backup complete: park saved to " + file + ".");
-            return true;
         } catch (IOException error) {
-            System.out.println("Backup failed: the file could not be written (" + error.getMessage() + ").");
+            System.out.println("Backup failed: the file could not be written ("
+                    + error.getMessage() + ").");
             return false;
         }
+
+        File destination = new File(file);
+        if (destination.exists() && !destination.delete()) {
+            System.out.println("Backup failed: the old " + file + " could not be replaced.");
+            return false;
+        }
+        if (!temporary.renameTo(destination)) {
+            System.out.println("Backup failed: the temporary file could not be renamed to "
+                    + file + ".");
+            return false;
+        }
+        System.out.println("Backup complete: park saved to " + file
+                + " (file version " + FILE_VERSION + ").");
+        return true;
     }
 
     /**
@@ -97,13 +132,14 @@ public class ParkStorage {
     public Park loadPark(String file) {
         Park park = new Park();
         File source = new File(file);
+        lastReport = new RestoreReport(0);
         if (!source.exists()) {
-            System.out.println("Restore failed: " + file + " does not exist, so an empty park was used.");
+            System.out.println("Restore failed: " + file
+                    + " does not exist, so an empty park was used.");
             return park;
         }
 
         Map<String, Staff> staffById = new HashMap<String, Staff>();
-        int skipped = 0;
 
         try (BufferedReader reader = new BufferedReader(new FileReader(source))) {
             String line = reader.readLine();
@@ -112,26 +148,61 @@ public class ParkStorage {
                 lineNumber++;
                 String trimmed = line.trim();
                 if (!trimmed.isEmpty() && !trimmed.startsWith("#")) {
-                    try {
-                        restoreLine(trimmed, park, staffById);
-                    } catch (IllegalArgumentException error) {
-                        skipped++;
-                        System.out.println("   skipped line " + lineNumber + ": " + error.getMessage());
+                    if (trimmed.startsWith("VERSION|")) {
+                        readVersion(trimmed);
+                    } else {
+                        try {
+                            restoreLine(trimmed, park, staffById);
+                            lastReport.countRestored();
+                        } catch (IllegalArgumentException error) {
+                            lastReport.addSkipped(lineNumber, error.getMessage());
+                        }
                     }
                 }
                 line = reader.readLine();
             }
         } catch (IOException error) {
-            System.out.println("Restore failed: the file could not be read (" + error.getMessage() + ").");
+            System.out.println("Restore failed: the file could not be read ("
+                    + error.getMessage() + ").");
             return park;
         }
 
-        if (skipped > 0) {
-            System.out.println("Restore finished with " + skipped + " skipped line(s); the rest of the park was kept.");
-        } else {
+        if (lastReport.isClean()) {
             System.out.println("Restore complete: park loaded from " + file + ".");
+        } else {
+            System.out.println("Restore finished with " + lastReport.getSkippedCount()
+                    + " skipped line(s); the rest of the park was kept.");
         }
         return park;
+    }
+
+    /**
+     * Reads the version marker of the file.
+     *
+     * <p>An unknown version is not treated as an error: the reader keeps going
+     * and simply reports which version it found, because the record types it
+     * knows are still safe to read.</p>
+     *
+     * @param line the version record
+     */
+    private void readVersion(String line) {
+        String[] parts = LineFormat.splitFields(line);
+        if (parts.length != 2) {
+            System.out.println("   the version record is malformed and was ignored");
+            return;
+        }
+        int version = 0;
+        try {
+            version = Integer.parseInt(parts[1].trim());
+        } catch (NumberFormatException error) {
+            System.out.println("   the version number is not a number: " + parts[1]);
+            return;
+        }
+        lastReport = new RestoreReport(version);
+        if (version > FILE_VERSION) {
+            System.out.println("   the file was written by a newer version (" + version
+                    + "); unknown records will be skipped");
+        }
     }
 
     /**

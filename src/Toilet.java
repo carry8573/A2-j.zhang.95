@@ -6,6 +6,11 @@
  * common with a ride is that staff can inspect it, and that is expressed by the
  * {@link Inspectable} interface. While the inspection runs the toilet is closed
  * and cannot be used.</p>
+ *
+ * <p>The facility keeps its own {@link InspectionLog}. A ride cannot share that
+ * code by inheritance because the two are not related, so the log is owned
+ * instead: both kinds of equipment hold one and ask it to remember their
+ * history.</p>
  */
 public class Toilet implements Inspectable {
 
@@ -13,9 +18,10 @@ public class Toilet implements Inspectable {
 
     private final String name;
 
-    private boolean underInspection;
+    /** Every inspection this facility has had, oldest first. */
+    private final InspectionLog inspections;
 
-    private String lastInspectionOutcome;
+    private boolean underInspection;
 
     /**
      * Creates a toilet.
@@ -39,8 +45,8 @@ public class Toilet implements Inspectable {
         }
         this.id = id;
         this.name = name.trim();
+        this.inspections = new InspectionLog();
         this.underInspection = false;
-        this.lastInspectionOutcome = "not inspected yet";
     }
 
     public String getId() {
@@ -52,7 +58,17 @@ public class Toilet implements Inspectable {
     }
 
     public String getLastInspectionOutcome() {
-        return lastInspectionOutcome;
+        return inspections.getLastOutcome();
+    }
+
+    /** @return how many inspections have been started on this facility. */
+    public int getInspectionCount() {
+        return inspections.count();
+    }
+
+    /** Prints every inspection this facility has had. */
+    public void displayInspectionLog() {
+        inspections.display("Toilet " + name);
     }
 
     @Override
@@ -62,6 +78,7 @@ public class Toilet implements Inspectable {
             return;
         }
         underInspection = true;
+        inspections.start(inspectorName, reason);
         System.out.println(name + " closed for inspection by " + inspectorName
                 + " (" + reason + ").");
     }
@@ -73,7 +90,7 @@ public class Toilet implements Inspectable {
             return;
         }
         underInspection = false;
-        lastInspectionOutcome = outcome;
+        inspections.completeLast(outcome);
         System.out.println(name + " reopened after inspection, result: " + outcome + ".");
     }
 
