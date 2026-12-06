@@ -15,6 +15,9 @@ javac -d out src/*.java
 java -cp out AssignmentTwo
 ```
 
+A written explanation of the design and of the eight parts is included as
+`A2-代码讲解（给老师）.docx`.
+
 The program writes `park-data.txt` (the backup file) and `damaged-park.txt`
 (used to demonstrate recovery from a damaged line) into the working directory.
 
