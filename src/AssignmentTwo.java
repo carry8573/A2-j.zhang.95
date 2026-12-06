@@ -21,8 +21,7 @@ import java.util.concurrent.TimeUnit;
  * <p><b>Student:</b> Jiarui Zhang (25259638), MySCU username j.zhang.95<br>
  * <b>Unit:</b> PROG2004 Object Oriented Programming, Assessment 2<br>
  * <b>Project:</b> A2-j.zhang.95<br>
- * <b>Repository:</b> https://github.com/carry8573/A2-j.zhang.95<br>
- * <b>Video:</b> add the link to the five minute video here before submitting.</p>
+ * <b>Repository:</b> https://github.com/carry8573/A2-j.zhang.95</p>
  *
  * <p><b>Generative AI declaration:</b> I acknowledge that I have used Generative
  * AI tools to complete this assessment in accordance with the conditions
