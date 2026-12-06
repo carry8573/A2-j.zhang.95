@@ -147,7 +147,7 @@ public class Staff {
      * @throws IllegalArgumentException when the line is not in that form
      */
     public static Staff fromFileLine(String line) {
-        String[] parts = line.split("\\|");
+        String[] parts = LineFormat.splitFields(line);
         if (parts.length != 4) {
             throw new IllegalArgumentException("A staff line needs four values.");
         }

@@ -102,9 +102,11 @@ public class Visitor implements Comparable<Visitor> {
      */
     @Override
     public int compareTo(Visitor other) {
-        int byAge = Integer.compare(this.age, other.age);
-        if (byAge != 0) {
-            return byAge;
+        if (this.age < other.age) {
+            return -1;
+        }
+        if (this.age > other.age) {
+            return 1;
         }
         return this.name.compareTo(other.name);
     }
@@ -147,7 +149,7 @@ public class Visitor implements Comparable<Visitor> {
      * @throws IllegalArgumentException when the line is not in that form
      */
     public static Visitor fromFileLine(String line) {
-        String[] parts = line.split("\\|");
+        String[] parts = LineFormat.splitFields(line);
         if (parts.length != 4) {
             throw new IllegalArgumentException("A visitor line needs four values.");
         }

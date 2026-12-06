@@ -143,7 +143,7 @@ public class ParkStorage {
      * @throws IllegalArgumentException when the line is not in the expected form
      */
     private void restoreLine(String line, Park park, Map<String, Staff> staffById) {
-        String[] parts = line.split("\\|");
+        String[] parts = LineFormat.splitFields(line);
         String kind = parts[0];
 
         if ("STAFF".equals(kind)) {
