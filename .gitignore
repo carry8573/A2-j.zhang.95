@@ -3,3 +3,5 @@ out/
 run-output.txt
 park-data.txt
 damaged-park.txt
+renderdoc/
+md2docx.py
