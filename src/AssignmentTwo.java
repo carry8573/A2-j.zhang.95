@@ -23,14 +23,19 @@ import java.util.concurrent.TimeUnit;
  * <b>Project:</b> A2-j.zhang.95<br>
  * <b>Repository:</b> https://github.com/carry8573/A2-j.zhang.95</p>
  *
- * <p><b>Generative AI declaration:</b> I acknowledge that I have used Generative
- * AI tools to complete this assessment in accordance with the conditions
- * outlined in the Assessment Brief. I used DeepSeek, an AI assistant, to
- * explain the Java concepts, to check the behaviour of the classes and to help
- * me express the documentation clearly. All of the code in this project was
- * reviewed, compiled and run by me and is my own work.</p>
+ * <p><b>GenAI declaration (this unit classifies Assessment 2 as Level 2):</b>
+ * I acknowledge that I have used Generative AI tools to complete this
+ * assessment in accordance with the conditions outlined in the Assessment
+ * Brief. I used DeepSeek to research ideas, to assist my learning of the Java
+ * concepts taught in the unit, and to assist with debugging by checking my
+ * understanding of the program's behaviour. My use of the tool was limited to
+ * those purposes, which are the three uses the brief permits at Level 2.</p>
  */
 public class AssignmentTwo {
+
+    /** This class is only ever used through its static methods. */
+    private AssignmentTwo() {
+    }
 
     /**
      * Runs the eight demonstrations.
