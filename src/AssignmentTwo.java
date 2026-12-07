@@ -21,7 +21,8 @@ import java.util.concurrent.TimeUnit;
  * <p><b>Student:</b> Jiarui Zhang (25259638), MySCU username j.zhang.95<br>
  * <b>Unit:</b> PROG2004 Object Oriented Programming, Assessment 2<br>
  * <b>Project:</b> A2-j.zhang.95<br>
- * <b>Repository:</b> https://github.com/carry8573/A2-j.zhang.95</p>
+ * <b>Repository:</b> https://github.com/carry8573/A2-j.zhang.95<br>
+ * <b>Video:</b> https://scuonline-my.sharepoint.com/:v:/g/personal/j_zhang_95_student_scu_edu_au/IQDehEGH0eOeQJ_uR3j4bIqQAWF1a7u9jDZPUDVdRS-R_g4?nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJPbmVEcml2ZUZvckJ1c2luZXNzIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXciLCJyZWZlcnJhbFZpZXciOiJNeUZpbGVzTGlua0NvcHkifX0&amp;e=f5v9pJ</p>
  *
  * <p><b>GenAI declaration (this unit classifies Assessment 2 as Level 2):</b>
  * I acknowledge that I have used Generative AI tools to complete this

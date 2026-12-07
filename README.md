@@ -76,3 +76,5 @@ report and a damaged file, and finally two attractions and two ticket sellers
 running concurrently on an `ExecutorService`. The last section, `SELF CHECK`, runs
 22 assertions over the model and prints `All 22 checks passed.` when every rule
 still holds.
+
+The five minute walkthrough video is here: https://scuonline-my.sharepoint.com/:v:/g/personal/j_zhang_95_student_scu_edu_au/IQDehEGH0eOeQJ_uR3j4bIqQAWF1a7u9jDZPUDVdRS-R_g4?nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJPbmVEcml2ZUZvckJ1c2luZXNzIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXciLCJyZWZlcnJhbFZpZXciOiJNeUZpbGVzTGlua0NvcHkifX0&e=f5v9pJ
